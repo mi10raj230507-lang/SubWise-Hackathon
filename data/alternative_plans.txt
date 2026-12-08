@@ -1,0 +1,5 @@
+# Sample alternative plans. Format: SERVICE|PLAN|CATEGORY|BILLING_AMOUNT|BILLING_TYPE|FEATURES|LIMITATIONS
+Netflix|Basic|Entertainment|18.00|Monthly|1 screen 480p|No HD no downloads
+Netflix|Standard|Entertainment|35.00|Monthly|2 screens 1080p|No 4K
+Spotify|Student|Music|14.90|Monthly|Ad-free individual|Requires student status
+Apple Music|Individual|Music|99.00|Yearly|Ad-free Spatial Audio|Single user only
