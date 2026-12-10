@@ -5,6 +5,7 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Image;
 import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
@@ -47,7 +48,16 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         super("SubWise - Subscription Manager");
 
-        setIconImages(buildIconImages()); // custom SubWise logo (see buildIconImages)
+        // JFrame.setIconImages() requires a List<Image> by API definition;
+        // the icons themselves are stored in a plain array + counter above.
+        java.util.List<Image> iconList = new java.util.ArrayList<Image>();
+        Image[] iconArray = buildIconImages();
+        for (int i = 0; i < iconArray.length; i++) {
+            if (iconArray[i] != null) {
+                iconList.add(iconArray[i]);
+            }
+        }
+        setIconImages(iconList); // custom SubWise logo (see buildIconImages)
 
         manager = new SubscriptionManager();
         fileManager = new SubscriptionFileManager();
@@ -90,9 +100,13 @@ public class MainFrame extends JFrame {
      * The resource is resolved from the classpath first (works no matter
      * which folder the app is started from, and inside a JAR), falling back
      * to the project-relative file path for direct compile runs.
+     * Uses a plain fixed-size Image[] array with an integer counter
+     * (no Java Collections), consistent with the project requirements.
      */
-    private java.util.List<java.awt.Image> buildIconImages() {
-        java.util.List<java.awt.Image> icons = new java.util.ArrayList<java.awt.Image>();
+    private Image[] buildIconImages() {
+        // Fixed-size array: one slot per icon size, counter tracks usage.
+        Image[] icons = new Image[6];
+        int count = 0;
         int[] sizes = {512, 256, 128, 64, 32, 16};
         java.net.URL url = MainFrame.class.getResource("/assets/subwise-icon.png");
         java.awt.image.BufferedImage source = null;
@@ -116,8 +130,9 @@ public class MainFrame extends JFrame {
         }
         if (source != null) {
             for (int i = 0; i < sizes.length; i++) {
-                icons.add(source.getScaledInstance(sizes[i], sizes[i],
-                        java.awt.Image.SCALE_SMOOTH));
+                icons[count] = source.getScaledInstance(sizes[i], sizes[i],
+                        java.awt.Image.SCALE_SMOOTH);
+                count++;
             }
         } else {
             System.out.println("SubWise icon not found; using the default window icon.");
