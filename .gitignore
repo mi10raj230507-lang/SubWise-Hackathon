@@ -11,3 +11,7 @@ out/
 
 # IDE files
 .idea/
+
+# Secrets - never commit the real API key
+config.txt
+ai_log.txt

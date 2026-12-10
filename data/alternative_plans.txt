@@ -1,5 +1,11 @@
 # Sample alternative plans. Format: SERVICE|PLAN|CATEGORY|BILLING_AMOUNT|BILLING_TYPE|FEATURES|LIMITATIONS
+# NOTE: Microsoft 365 and YouTube prices below are illustrative test values, not verified prices.
 Netflix|Basic|Entertainment|18.00|Monthly|1 screen 480p|No HD no downloads
 Netflix|Standard|Entertainment|35.00|Monthly|2 screens 1080p|No 4K
+Netflix|Mobile|Entertainment|13.00|Monthly|1 screen 480p mobile only|Phone and tablet only
 Spotify|Student|Music|14.90|Monthly|Ad-free individual|Requires student status
 Apple Music|Individual|Music|99.00|Yearly|Ad-free Spatial Audio|Single user only
+Microsoft 365|Basic|Productivity|99.00|Yearly|1 user 100GB storage web apps|No full desktop Office apps
+Microsoft 365|Family|Productivity|249.00|Yearly|6 users 1TB each|Shared plan requires family
+YouTube|Solo|Entertainment|13.90|Monthly|Ad-free videos background play|No family sharing
+YouTube|Family|Entertainment|25.90|Monthly|5 members ad-free|Requires family group

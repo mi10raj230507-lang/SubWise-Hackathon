@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.time.LocalDate;
 
 import subwise.exception.InvalidSubscriptionException;
 import subwise.exception.SubscriptionFileException;
@@ -102,6 +103,11 @@ public class SubscriptionFileManager {
                 Subscription s = subs[i];
                 String line = s.getBillingType() + "," + s.getName() + ","
                         + s.getCategory() + "," + s.getBaseCost();
+                // Fifth optional column: next renewal date (ISO yyyy-MM-dd).
+                // Written only when set, so the line stays backward compatible.
+                if (s.getRenewalDate() != null) {
+                    line += "," + s.getRenewalDate().toString();
+                }
                 writer.write(line);
                 writer.newLine();
             }
@@ -170,32 +176,37 @@ public class SubscriptionFileManager {
      * Returns null (and counts as skipped) if the line is invalid.
      */
     private Subscription parseLine(String line) {
-        String[] parts = new String[MAX_FIELDS];
-        int partCount = 0;
-        int start = 0;
+        // Manual split on commas - no Collections. The renewal date is the
+        // optional 5th column, so the first 3 commas are split normally and
+        // the LAST comma (before the date) is treated as the date separator.
+        // This handles both old 4-column lines and new 5-column lines.
+        int firstComma = line.indexOf(',');
+        int secondComma = line.indexOf(',', firstComma + 1);
+        int thirdComma = line.indexOf(',', secondComma + 1);
+        int fourthComma = line.indexOf(',', thirdComma + 1); // optional
 
-        // Manual split on commas - no Collections, no split() dependence issues
-        for (int i = 0; i < line.length() && partCount < MAX_FIELDS - 1; i++) {
-            if (line.charAt(i) == ',') {
-                parts[partCount] = line.substring(start, i);
-                partCount++;
-                start = i + 1;
-            }
-        }
-        parts[partCount] = line.substring(start);
-        partCount++;
-
-        if (partCount != MAX_FIELDS) {
-            return null;
+        if (firstComma < 0 || secondComma < 0 || thirdComma < 0) {
+            return null; // fewer than 4 columns
         }
 
-        String billingType = parts[0].trim();
-        String name = parts[1].trim();
-        String category = parts[2].trim();
+        String billingType = line.substring(0, firstComma).trim();
+        String name = line.substring(firstComma + 1, secondComma).trim();
+        String category = line.substring(secondComma + 1, thirdComma).trim();
+
+        String costText;
+        String renewalText = null;
+        if (fourthComma > thirdComma) {
+            // 5-column line: cost then renewal date.
+            costText = line.substring(thirdComma + 1, fourthComma).trim();
+            renewalText = line.substring(fourthComma + 1).trim();
+        } else {
+            // Old 4-column line without a renewal date.
+            costText = line.substring(thirdComma + 1).trim();
+        }
 
         double cost;
         try {
-            cost = Double.parseDouble(parts[3].trim());
+            cost = Double.parseDouble(costText);
         } catch (NumberFormatException e) {
             return null;
         }
@@ -207,10 +218,19 @@ public class SubscriptionFileManager {
             return null;
         }
 
+        Subscription sub;
         if (billingType.equals("Monthly")) {
-            return new MonthlySubscription(name, category, cost);
+            sub = new MonthlySubscription(name, category, cost);
         } else {
-            return new YearlySubscription(name, category, cost);
+            sub = new YearlySubscription(name, category, cost);
         }
+        if (renewalText != null && renewalText.length() > 0) {
+            try {
+                sub.setRenewalDate(LocalDate.parse(renewalText));
+            } catch (Exception e) {
+                // Unparseable date: keep the subscription without one.
+            }
+        }
+        return sub;
     }
 }

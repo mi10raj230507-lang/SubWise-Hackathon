@@ -26,9 +26,12 @@ public class MainFrame extends JFrame {
 
     private SubscriptionManager manager;
     private SubscriptionFileManager fileManager;
+    private subwise.manager.BudgetManager budgetManager;
 
     private DashboardPanel dashboardPanel;
     private SubscriptionPanel subscriptionPanel;
+    private AIAdvisorPanel advisorPanel;
+    private BudgetPanel budgetPanel;
     private JPanel contentCards;
     private CardLayout cardLayout;
 
@@ -44,8 +47,11 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         super("SubWise - Subscription Manager");
 
+        setIconImages(buildIconImages()); // custom SubWise logo (see buildIconImages)
+
         manager = new SubscriptionManager();
         fileManager = new SubscriptionFileManager();
+        budgetManager = new subwise.manager.BudgetManager();
 
         // Load saved subscriptions when the application starts
         try {
@@ -60,6 +66,9 @@ public class MainFrame extends JFrame {
                     "File Loading Error", JOptionPane.ERROR_MESSAGE);
         }
 
+        // Note: budgetManager has no hardcoded default; BudgetPanel handles
+        // the "not set" state and the first-launch prompt.
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(960, 620);
         setMinimumSize(new Dimension(820, 520));
@@ -70,6 +79,50 @@ public class MainFrame extends JFrame {
         add(buildContentArea(), BorderLayout.CENTER);
 
         showDashboard(); // start on the dashboard
+
+        // First launch only: offer to set a monthly budget (skippable).
+        budgetPanel.promptForBudgetIfNeeded();
+        showDashboard(); // redraw with the chosen (or skipped) budget
+    }
+
+    /**
+     * Loads the SubWise logo from assets/subwise-icon.png at several sizes.
+     * The resource is resolved from the classpath first (works no matter
+     * which folder the app is started from, and inside a JAR), falling back
+     * to the project-relative file path for direct compile runs.
+     */
+    private java.util.List<java.awt.Image> buildIconImages() {
+        java.util.List<java.awt.Image> icons = new java.util.ArrayList<java.awt.Image>();
+        int[] sizes = {512, 256, 128, 64, 32, 16};
+        java.net.URL url = MainFrame.class.getResource("/assets/subwise-icon.png");
+        java.awt.image.BufferedImage source = null;
+        if (url != null) {
+            try {
+                source = javax.imageio.ImageIO.read(url);
+            } catch (java.io.IOException e) {
+                System.out.println("Could not read icon resource: " + e.getMessage());
+            }
+        } else {
+            // Fallback: project-relative file (e.g. running from the project root).
+            java.io.File file = new java.io.File("assets" + java.io.File.separator
+                    + "subwise-icon.png");
+            if (file.exists()) {
+                try {
+                    source = javax.imageio.ImageIO.read(file);
+                } catch (java.io.IOException e) {
+                    System.out.println("Could not read icon file: " + e.getMessage());
+                }
+            }
+        }
+        if (source != null) {
+            for (int i = 0; i < sizes.length; i++) {
+                icons.add(source.getScaledInstance(sizes[i], sizes[i],
+                        java.awt.Image.SCALE_SMOOTH));
+            }
+        } else {
+            System.out.println("SubWise icon not found; using the default window icon.");
+        }
+        return icons;
     }
 
     /**
@@ -82,16 +135,29 @@ public class MainFrame extends JFrame {
         sidebar.setLayout(new javax.swing.BoxLayout(sidebar, javax.swing.BoxLayout.Y_AXIS));
         sidebar.setBorder(BorderFactory.createEmptyBorder(24, 16, 24, 16));
 
+        // The BoxLayout's X alignment (0.5f) centres the label but caps its
+        // width at the sidebar's inner width; with 16px side borders and
+        // 22px bold text, "SubWise" is a tight fit and got clipped to
+        // "SubWi...". Maximum width = MAX_VALUE lets the label take its
+        // full preferred width so the title is never truncated.
         JLabel title = new JLabel("SubWise");
         title.setFont(new Font("SansSerif", Font.BOLD, 22));
         title.setForeground(Color.WHITE);
+        title.setHorizontalAlignment(JLabel.CENTER);
         title.setAlignmentX(0.5f);
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                title.getPreferredSize().height));
         sidebar.add(title);
 
-        JLabel subtitle = new JLabel("Track your spending");
+        // Two-line subtitle so the full sentence is visible without
+        // widening the sidebar. HTML wrapping keeps it centred.
+        JLabel subtitle = new JLabel("<html><div style='text-align: center;'>"
+                + "Track your spending<br>smarter.</div></html>");
         subtitle.setFont(new Font("SansSerif", Font.PLAIN, 12));
         subtitle.setForeground(SIDEBAR_FG);
+        subtitle.setHorizontalAlignment(JLabel.CENTER);
         subtitle.setAlignmentX(0.5f);
+        subtitle.setAlignmentY(0.5f);
         sidebar.add(subtitle);
         sidebar.add(javax.swing.Box.createVerticalStrut(28));
 
@@ -131,10 +197,10 @@ public class MainFrame extends JFrame {
         cardLayout = new CardLayout();
         contentCards = new JPanel(cardLayout);
         contentCards.setBackground(new Color(245, 247, 250));
-
-        dashboardPanel = new DashboardPanel(manager);
+        dashboardPanel = new DashboardPanel(manager, budgetManager);
+        budgetPanel = dashboardPanel.getBudgetPanel();
         subscriptionPanel = new SubscriptionPanel(manager, fileManager, this);
-        AIAdvisorPanel advisorPanel = new AIAdvisorPanel();
+        advisorPanel = new AIAdvisorPanel(manager);
 
         contentCards.add(dashboardPanel, "dashboard");
         contentCards.add(subscriptionPanel, "subscriptions");
@@ -158,6 +224,7 @@ public class MainFrame extends JFrame {
     }
 
     public void showAdvisor() {
+        advisorPanel.refresh();
         highlightNav(advisorButton);
         cardLayout.show(contentCards, "advisor");
     }
